@@ -1,0 +1,228 @@
+<html lang="fa-IR">
+
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+        <title> Patient Records </title>
+        <style>
+            body {
+                background-color: #F2F6F5;
+                direction: rtl;
+                font-size: 1rem;
+                font-family: "Vazirmatn", sans-serif;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                margin: 0;
+            }
+
+            .form-box {
+                width: 30%;
+                min-width: 340px;
+                max-width: 520px;
+                font-size: 1.1rem;
+            }
+
+            @media (max-width: 600px){
+                .form-box{
+                    width: 92%;
+                    min-width: 0;
+                    margin: 0 auto;
+                    padding-left: 30px;
+                }
+            }
+
+            fieldset {
+                width: 100%;
+                padding-top: 20px;
+                padding-bottom: 0;
+                margin-bottom: 20px;
+                border-radius: 10px;
+                background-color: #FFFFFF;
+                margin: 12px 0;
+            }
+
+            legend {
+                text-align: center;
+                font-size: 1.3rem;
+            }
+
+            .row {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                align-items: center;
+                margin-bottom: 30px;
+            }
+
+            .row p {
+                margin: 0;
+            }
+
+            .row input {
+                font-size: 1.1rem;
+                font-family: "Vazirmatn", sans-serif;
+                width: 200;
+            }
+
+            .row input[type = "number"] {
+                width: 65;
+            }
+            
+            .row input[type = "text"], .row input[type = "number"] {
+                background-color: #F8FBFA;
+            }
+
+            input[type="text"]:focus, input[type="number"]:focus {
+                background-color: #FFFFFF;
+                border-color: #1E6F5C;
+                outline: none;
+            }
+
+            .row input[type="button"] {
+                grid-column: 1 / -1;
+                justify-self: center;
+                color: #FFFFFF;
+                background-color: #1E6F5C;
+                border-radius: 10px;
+            }
+        </style>
+    </head>
+
+    <body>
+        <form class="form-box">
+            <fieldset>
+                <legend>ایجاد پرونده جدید</legend>
+
+                <div class="row">
+                    <p>نام کامل بیمار</p>
+                    <input id="name-input" type="text">
+                </div>
+
+                <div class="row">
+                    <p>شماره پرونده</p>
+                    <input id="number-input" type="number" min="1">
+                </div>
+
+                <div class="row">
+                    <input id="create-button" onclick="createButtonClicked()" type="button" value="ایجاد">
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>جستجوی شماره پرونده</legend>
+
+                <div class="row">
+                    <p>نام کامل بیمار</p>
+                    <input id="search-input" type="text">
+                </div>
+
+                <div class="row">
+                    <input id="search-button" onclick="searchButtonClicked()" type="button" value="جستجو">
+                </div>
+            </fieldset>
+        </form>
+
+        <script type="text/javascript">
+            //فشرده شدن دکمه ایجاد
+            function createButtonClicked() {
+                const name = document.getElementById("name-input").value;
+                const number = parseInt(document.getElementById("number-input").value);
+                savePatient(name, number);
+            }
+
+            //فشرده شدن دکمه جستجو
+            function searchButtonClicked() {
+                const name = document.getElementById("search-input").value;
+                const number = getNumberByName(name);
+                if (number) {
+                    alert("شماره پرونده " + name + "، " + number + " می‌باشد.");
+                } else {
+                    alert("پرونده یافت نشد.");
+                }
+            }
+
+            //ذخیره پرونده‌ها
+            const STORAGE_KEY = "patientRecords";
+
+            //ایجاد یک پرونده جدید
+            function savePatient(name, number) {
+                // خواندن داده‌های قبلی
+                const records = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+                //جلوگیری از خالی بودن اینپوت‌ها
+                if (document.getElementById("name-input").value.replaceAll(" ", "") == "" || document.getElementById("number-input").value == "" || number < 1) {
+                    alert("ورودی نامعتبر است.");
+                    return;
+                }
+
+                //جلوگیری از تکراری بودن نام
+                let found = records.find(
+                    r => r.name.replaceAll(" ", "") == name.replaceAll(" ", "")
+                );
+                if (found) {
+                    alert("این بیمار قبلاً با شماره پرونده " + found.number + " ثبت شده است.");
+                    return;
+                }
+
+                found = records.find(
+                    r => r.number == number
+                );
+
+                // اضافه کردن پرونده جدید
+                if (!found) {
+                    records.push({
+                        name: name,
+                        number: number
+                    });
+                } else {
+                    found.name = name;
+                }
+                alert("پرونده جدید با موفقیت ایجاد شد.");
+                location.reload();
+
+                // ذخیره دوباره
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+            }
+
+            //جستجوی شماره پرونده با اسم بیمار
+            function getNumberByName(name) {
+                // خواندن داده‌های قبلی
+                const records = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+                //یافتن پرونده مربوطه
+                const found = records.find(
+                    r => r.name.replaceAll(" ", "") == name.replaceAll(" ", "")
+                );
+
+                //برگرداندن شماره پرونده
+                return found ? found.number : null;
+            }
+
+            //یافتن شماره آخرین بیمار
+            function getLastPatientNumber() {
+                //خواندن داده‌های قبلی
+                const records = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+                if (records.length === 0) {
+                    //هنوز بیماری ثبت نشده
+                    return 0;
+                }
+
+                //یافتن بزرگترین شماره پرونده
+                let max = 0;
+                for (const r of records) {
+                    if (r.number > max) {
+                        max = r.number;
+                    }
+                }
+
+                //برگرداندن شماره آخرین بیمار
+                return max;
+            }
+
+            //تغییر مقدار نامبر اینپوت به شماره آخرین بیمار
+            document.getElementById("number-input").value = getLastPatientNumber() + 1;
+        </script>
+    </body>
+
+</html>
